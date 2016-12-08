@@ -1,5 +1,3 @@
-# Analyzing DCC with an Oscilloscope
-
 For this, I obtained a [SainSmart DSO Note II DS202](https://www.amazon.com/SainSmart-Version-Portable-Handheld-Oscilloscope/dp/B018E636A2) Oscilloscope; a pretty basic, but also pretty cheap, pocket sized oscilloscope. The probe it came with needed assembling, and then was simple enough to attach to the track with the probe on one rail, and the ground clip attached to the other.
 
 ![Probes attached to track](images/probes.jpg)
