@@ -39,7 +39,12 @@ First we have to stop the clock from running, and wait for the BUSY flag to go a
 
 ```swift
 pwmClockControl.pointee = 0x5a000000
-while pwmClockControl.pointee & 0b10000000 { }
+
+// Docs say this is debug only, but the above didn't work out for me.
+usleep(10)
+pwmClockControl.pointee = 0x5a000000 | 0b100000
+
+while pwmClockControl.pointee & 0b10000000 != 0 { }
 ```
 
 With the clock disabled, we can adjust the rate at which it ticks. This is controlled by four things: the source, the MASH control, the integer part of the divisor, and the fractional part of the divisor. There's a useful [online calculator](http://blog.koalo.de/2013/04/pcmpwm-clock-calculator.html) to figuring out the exact values.
@@ -56,13 +61,11 @@ We'll come back to this later, for now, let's just set 1 MHz the easy way and us
 
 ```swift
 pwmClockDiv.pointee = 0x5a000000 | UInt32(500 << 12)
-usleep(100)
 
-pwmClockControl.pointee = 0x5a000000 | UInt32(0b10000)
-usleep(100)
-
-pwmClockControl.pointee = 0x5a000000 | UInt32(0b10000) | UInt32(0b0001)
-while !(pwmClockControl.pointee & 0b10000000) { }
+pwmClockControl.pointee = 0x5a000000 | 0b10000
+usleep(10)
+pwmClockControl.pointee = 0x5a000000 | 0b10000 | 0b0001
+while pwmClockControl.pointee & 0b10000000 == 0 { }
 ```
 
 Note the double-set of the control value, since we cannot "change" the source while enabling.
