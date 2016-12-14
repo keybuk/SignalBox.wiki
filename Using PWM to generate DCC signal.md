@@ -177,3 +177,42 @@ pwmControl.pointee = 0b00000011
 Now we have something that looks like a DCC signal! The clock timings and bit lengths are wrong for DCC, but as we see above, those can be flexibly customized. I've documented my thoughts on the [correct values for the clock](Clock and bit lengths for DCC.md) elsewhere.
 
 The downside to this mode though is that we only have 32-bits of data available to transmit, that are repeated. We're not quite there yet.
+
+## PWM serializer mode with FIFO
+
+There is fortunately a way to increase the amount of data for the serializer mode, which is to use the PWM FIFO instead of the Data register. This is a separate register to which we can write up to eight separate data elements, in the same format we would otherwise have written to the Data register. The PWM processes them in first-in-first-out order.
+
+Before we begin, we clear the FIFO of existing data:
+
+```swift
+pwmControl.pointee = 0b1000000
+```
+
+Then we write to it by repeatedly writing to the PWM FIFO Register:
+
+```swift
+let pwmFifoOffset = 0x18
+
+let pwmFifo = pwmRegisters.advanced(by: pwmFifoOffset).assumingMemoryBound(to: UInt32.self)
+
+pwmFifo.pointee = 0b11110000111100001111111100000000
+pwmFifo.pointee = 0b11111111000000001111111100000000
+pwmFifo.pointee = 0b11110000111100001100110011001100
+pwmFifo.pointee = 0b11111100000010101111000011110000
+```
+
+The Range register still applies, specifying the width of the 32-bit FIFO entry to use, so we set that as before, before enabling the PWM and instructing it to use the FIFO for the serializer mode:
+
+```swift
+pwmRange1.pointee = 32
+
+pwmControl.pointee = 0b00100011
+```
+
+![PWM output](images/pwm_fifo_output.png)
+
+Eight 32-bit entries gives us a total of 256 bits of information, this seems like a lot, but once we start encoding the DCC signal it soon gets reduced. Even with the most frugal approach, that is only room for 110 "1 bits" or 55 "0 bits" after the preamble. Enough for one command, fortunately.
+
+However the best part about the FIFO is that it can be written to as it drains, with each new write appending to the set to be sent. This can be done at a lot slower rate than the clock, for example if we use the compromise 14.5µs per bit rate, the FIFO will still take 3.7ms to drain and need refreshing 269 times a second.
+
+Meeting these is much more realistic, and there's still further hardware assistance we can use.
