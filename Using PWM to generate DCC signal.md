@@ -1,4 +1,4 @@
-[Using the GPIO directly](Using GPIO to generate DCC signal.md) to generate the DCC signal works at a basic level, but doesn't provide us the accurate timing that we need to meet the requirements of the specification.
+[Using the GPIO directly](Using-GPIO-to-generate-DCC-signal) to generate the DCC signal works at a basic level, but doesn't provide us the accurate timing that we need to meet the requirements of the specification.
 
 Fortunately the Raspberry Pi includes additional hardware that can control the GPIO pins for us in the form of the Pulse Width Modulator (PWM).
 
@@ -174,7 +174,7 @@ pwmControl.pointee = 0b00000011
 
 ![PWM output](images/pwm_serializer_output.png)
 
-Now we have something that looks like a DCC signal! The clock timings and bit lengths are wrong for DCC, but as we see above, those can be flexibly customized. I've documented my thoughts on the [correct values for the clock](Clock and bit lengths for DCC.md) elsewhere.
+Now we have something that looks like a DCC signal! The clock timings and bit lengths are wrong for DCC, but as we see above, those can be flexibly customized. I've documented my thoughts on the [correct values for the clock](Clock-and-bit-lengths-for-DCC) elsewhere.
 
 The downside to this mode though is that we only have 32-bits of data available to transmit, that are repeated. We're not quite there yet.
 
