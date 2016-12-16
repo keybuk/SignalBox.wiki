@@ -52,7 +52,7 @@ let pwmData1 = pwmRange1.advanced(by: 1)
 Direct iteration can also be performed through the `.successor()` member, and we can even subscript them:
 
 ```swift
-gpioPinOutputSet[1].pointee = 0b00001000
+gpioPinOutputSet[1] = 0b00001000
 ```
 
 Note that they are not iterable since the memory bounds are not known, and we must take care to never exceed the bounds.
