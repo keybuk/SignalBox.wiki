@@ -113,11 +113,15 @@ You may also encounter issues where constants or even functions might not exist 
 
 Fortunately since we don't ever intended to run the code on Darwin, defining these constants as zero or placing empty function definitions, works just fine.
 
+Conversely sometimes there are missing definitions from the Linux headers that we might need, for example the `MAP_FAILED` constant we use above.
+
 We can work around all of these errors very trivially by using platform-specific code branches in Swift:
 
 ```swift
 #if os(Linux)
 import Glibc
+
+fileprivate let MAP_FAILED = UnsafeMutableRawPointer(bitPattern: -1)! as UnsafeMutableRawPointer!
 #else
 import Darwin
 
