@@ -71,7 +71,7 @@ Now that we know where in physical memory the I/O Peripherals can be accessed, a
 import Glibc
 
 let memFd = open("/dev/mem", O_RDWR | O_SYNC)
-guard memFd > 0 else { fatalError("Couldn't open /dev/mem") }
+guard memFd >= 0 else { fatalError("Couldn't open /dev/mem") }
 defer { close(memFd) }
 
 guard let peripherals = mmap(nil, peripheralSize, PROT_READ | PROT_WRITE, MAP_SHARED, memFd, off_t(peripheralAddressBase)),
