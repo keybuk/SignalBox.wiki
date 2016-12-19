@@ -20,16 +20,17 @@ let pwmFifoPointer = pwmRegisters.advanced(by: pwmFifoOffset)
 
 There's all sorts of operations we can do to pointers, such as copying, initializing, loading, and storing equivalently untyped memory; but we rarely need to worry about such things directly.
 
-Instead the best operation we can do is to make an assumption about the type of memory that a pointer is bound to, and then continue to operate on it as an `UnsafeMutablePointer<T>` or `UnsafePointer<T>` instead.
+Instead the best operation we can do is to make a  declaration about the type of memory that a pointer is bound to, and then continue to operate on it as an `UnsafeMutablePointer<T>` or `UnsafePointer<T>` instead.
+
 For example we know from the datasheet that the PWM Fifo Register is a 32-bit value, so we can change that to a typed pointer:
 
 ```swift
-let pwmFifo = pwmFifoPointer.assumingMemoryBound(to: UInt32.self)
+let pwmFifo = pwmFifoPointer.bindMemory(to: Int.self, capacity: 1)
 ```
 
-Note one of Swift's little quirks; `UInt32` on its own is a type identifier, and as such is only valid where a type can be specified such as in a variable declaration. To pass the type as a value, we instead use the `UInt32.self` syntax.
+Note one of Swift's little quirks; `Int` on its own is a type identifier, and as such is only valid where a type can be specified such as in a variable declaration. To pass the type as a value, we instead use the `Int.self` syntax.
 
-Assuming is the correct operation here because the memory comes to us externally; binding directly would re-initialize it and we don't want that.
+Once we've made this binding, we can rebind the memory later if we choose, provided we discard the previously bound pointer if we ever re-bind the memory to another.
 
 ### UnsafeMutablePointer<T> and UnsafePointer<T>
 
@@ -43,7 +44,7 @@ let status = pwmStatus.pointee
 pwmFifo.pointee = 0b11110000
 ```
 
-We can advance these pointers as well, except now they advance by the *stride* of the underlying type. For example advancing a UInt32-typed pointer by 1 will advance it by 4 bytes.
+We can advance these pointers as well, except now they advance by the *stride* of the underlying type. For example advancing an Int-typed pointer by 1 will advance it by 4 bytes.
 
 ```
 let pwmData1 = pwmRange1.advanced(by: 1)
@@ -60,6 +61,8 @@ Note that they are not iterable since the memory bounds are not known, and we mu
 ### Pointer equivalency
 
 Any method that accepts an `UnsafePointer<T>` can be passed either a mutable or immutable pointer of the same type.
+
+Any method that accepts an `UnsafePointer<T>` can be passed an array value of type `[T]`, and will receive a pointer to the start of the array.
 
 ## From types to pointers
 
@@ -101,7 +104,7 @@ withUnsafeMutableBytes(of: &value) {
 // value now has value 0x72011afb
 ```
 
-If that last value surprised you, the section below on endianness is worth a read. The above illustrates the difference between the two sets of methods, just as with memory access, one is typed and the other is not.
+If that last value surprised you, the section under [Integer Types](Integer-Types) on endianness is worth a read. The above illustrates the difference between the two sets of methods, just as with memory access, one is typed and the other is not.
 
 ### UnsafeMutableRawBufferPointer and UnsafeRawBufferPointer
 
@@ -126,22 +129,6 @@ You'll recall in the example code for reading the device-tree ranges file that w
 A little bit of mental squinting will realise that if we'd just used `withUnsafeBytes(of:)` we would have been given the bytes of the structure itself, rather than the contents of the file that it wraps. Since `Data` knows we will likely want the raw bytes, it provides that to us through its members.
 
 And since it knows the data might be typed, and provides byte-at-a-time access through its own direct methods and properties, it doesn't just limit us to a byte at a time this way, thus we can obtain a pointer of whatever type we like.
-
-## Endianness
-
-Endianness refers to the ordering of bytes in memory for larger values. For example, a 32-bit integer occupies 4 bytes in memory; to represent the number 0x02011A2B the four bytes 0x02, 0x01, 0x1A, and 0x2B have to be stored and there are two reasonable ways of doing so:
-
-![Endianness](images/endianness.png)
-
-When a number is stored *big-endian*, the most significant byte goes first in memory. This is the same way that we write decimal numbers, so it's pretty reasonable for humans to read.
-
-When a nunber is stored *little-endian*, the least significant byte goes first. If you were to read the bytes individually, as a human, they would appear backwards.
-
-There are all sorts of practical reasons for both orderings, so you're likely to encounter both in practice. But also, by using typed pointers, Swift takes care of dealing with it for us most of the time.
-
-The only time we have to care is when the local rules of the land are broken; for example the Raspberry Pi is usually little-endian, but Linux stores device tree files in big-endian format anyway. For those moments, we can use `.byteSwapped` to tell Swift that its assumptions are wrong, and get the right value.
-
-Conversely if we have a value we know to be correct, but we need to obtain a big-endian equivalent, we can use `.bigEndian` to flip the bytes around.
 
 ## Memory barriers
 
