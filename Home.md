@@ -7,3 +7,4 @@ Swift is my favorite programming language of the moment, and it's ideal for work
  * [Swift on Raspberry Pi](Swift-on-Raspberry-Pi)
  * [Accessing IO Peripherals from Swift](Accessing-IO-Peripherals-from-Swift)
  * [Swift Pointers](Swift-Pointers)
+ * [Integer Types](Integer-Types)
