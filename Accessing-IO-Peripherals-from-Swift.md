@@ -101,6 +101,8 @@ guard let gpioRegisters = mmap(nil, peripheralBlockSize, PROT_READ | PROT_WRITE,
       gpioRegisters != MAP_FAILED else { fatalError("Couldn't mmap GPIO registers") }
 ```
 
+To access a specific register, we offset the base pointer for the registers we just mapped, offset it by the number of bytes—since this is a generic raw pointer—and then bind it to the type of the register—generally `Int`. This is covered in more detail in the coverage of [Swift Pointers](Swift-Pointers) and [Integer Types](Integer-Types).
+
 ### Linux vs macOS
 
 If you're like me, you probably like to edit your Swift code in Xcode on a Mac before copying it over to the Raspberry Pi for compilation. The live-compilation and error checking are invaluable while writing software.
