@@ -9,3 +9,6 @@ Swift is my favorite programming language of the moment, and it's ideal for work
  * [Swift Pointers](Swift-Pointers)
  * [Integer Types](Integer-Types)
  * [GPIO](GPIO)
+ * [Clocks](Clocks)
+ * [PWM](PWM)
+ * [DMA](DMA)
