@@ -36,16 +36,16 @@ let gp0Div = clockRegisters.advanced(by: gp0DivOffset).bindMemory(to: Int.self, 
 
 The first thing we need to consider when programming a clock is the underlying timing source. There's little useful documentation on this, but the user community has discovered [the frequencies](http://raspberrypi.stackexchange.com/a/23277) of these by experiment:
 
-| Clock Source | Frequency |
-| --- | --- |
-| Ground | 0 Hz |
-| Oscillator | 19.2 Mhz |
-| testdebug0 | 0 Hz |
-| testdebug1 | 0 Hz |
-| PLLA | 0 Hz |
-| PLLC* | 1,000 MHz |
-| PLLD | 500 Mhz |
-| HDMI auxiliary | 216 Mhz |
+| | Clock Source | Frequency |
+| --- | --- | --- |
+| 0, 8–15 | Ground | 0 Hz |
+| 1 | Oscillator | 19.2 Mhz |
+| 2 | testdebug0 | 0 Hz |
+| 3 | testdebug1 | 0 Hz |
+| 4 | PLLA | 0 Hz |
+| 5 | PLLC* | 1,000 MHz |
+| 6 | PLLD | 500 Mhz |
+| 7 | HDMI auxiliary | 216 Mhz |
 
 \* PLLC changes with overclock settings.
 
@@ -77,7 +77,7 @@ For our example:
 > 
 > 2.272727 - 2 = 0.272727
 > 
-> 0.272727 * 4096 = 1117
+> 0.272727 × 4096 = 1117
 
 So our integer divisor would be 2, and our fractional divisor 1,117—giving us an average resulting frequency within 2 Khz of 220 Mhz; likely close enough for our needs.
 
