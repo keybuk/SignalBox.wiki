@@ -23,7 +23,7 @@ let peripheralBlockSize = 0x1000
 let clockRegistersOffset = 0x101000
 
 guard let clockRegisters = mmap(nil, peripheralBlockSize, PROT_READ | PROT_WRITE, MAP_SHARED, memFd, off_t(peripheralAddressBase + clockRegistersOffset)),
-      gpioRegisters != MAP_FAILED else { fatalError("Couldn't mmap clock registers") }
+      clockRegisters != MAP_FAILED else { fatalError("Couldn't mmap clock registers") }
       
 let gp0CtlOffset = 0x70
 let gp0DivOffset = 0x74
