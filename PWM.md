@@ -124,6 +124,105 @@ This mode gives us the most flexibility over the output signal, and is ideal for
 
 ## Using the FIFO
 
+Normally the PWM uses the contents of the Data register to determine the pulse-width or logical signal, but alternatively it can use a FIFO buffer.
+
+This buffer is somewhat larger, with room for 16 words of 32-bits; and since it operates first-in-first-out, we can write new words into it as they are consumed.
+
+Before we use the FIFO we should clear it to ensure that there's no lingering, unconsumed, data from the last user. We do this using the Clear Fifo bit of the Control register.
+
+```swift
+pwmControl.pointee |= (1 << 6)
+```
+
+To set use the FIFO instead of the Data register, we set the Use FIFO bit in addition to whatever mode bits we desire, and the Enable bit. For example, enabling with the Serializer mode and FIFO would be:
+
+```
+pwmControl.pointee = (1 << 0) | (1 << 1) | (1 << 5)
+```
+
+To add a new word to the FIFO, we use the FIFO Input register. This can be combined with any mode, and each word is consumed at the multiple of the bit-rate configured in the Range register. When using the FIFO, the Data register is not used.
+
+```swift
+let pwmFifoOffset = 0x18
+
+let pwmFifo = pwmRegisters.advanced(by: pwmFifoOffset).assumingMemoryBound(to: Int.self)
+
+pwmRange1.pointee = 16
+pwmFifo.pointee = 0b1101111000111000 << 16
+pwmFifo.pointee = 0b1111000011110000 << 16
+pwmFifo.pointee = 0b1100001100001111 << 16
+```
+
+We can perform this as often as we like, but we should also be cautious as writing to the FIFO when it's already full will have no effect. We can check the PWM Status register to determine the state:
+
+```swift
+let pwmStatusOffset = 0x04
+
+let pwmStatus = pwmRegisters.advanced(by: pwmStatusOffset).assumingMemoryBound(to: Int.self)
+
+if pwmStatus & (1 << 0) != 0 {
+    // FIFO is Full.
+    // We cannot write.
+} else if pwmStatus & (1 << 1) != 0 {
+    // FIFO is Empty.
+    // We must write.
+} else {
+    // FIFO is neither Empty or Full.
+    // We can write if we like.
+} 
+```
+
+Should the FIFO become empty, there are two possible outcomes determined by the Repeat Last Data bit of the Control register. When that bit is one, the last word in the FIFO will be repeated until a new word is written; when that bit is zero, the FIFO should instead act as if a zero word was written—in practice, the Raspberry Pi sometimes repeats the last word anyway, if it was regular-looking enough, so beware of relying on this functionality.
+
 ## PWM Channel 2
 
+The Raspberry Pi has two PWM channels, but they are not entirely independent from each other. This makes them difficult to use separately.
+
+Firstly they share a clock source, so when you configure the output frequency of the PWM clock, you are configuring it for both PWM channels. The only way to vary the rate is therefore on the mode, range, and data of each channel.
+
+Secondly, if using the FIFO, they both share that as well. What's more, they share it in a lock-step fashion. The first write to the FIFO goes into the buffer for channel 1, and the second to channel 2, the third to channel 1, fourth to channel 2, and so on.
+
+Not only does this mean that there is only half of the buffer space available to each channel as before, but now the ranges have to be congruent for each other as there is no way to just write to the FIFO for channel 2 if that one is draining faster than the buffer for channel 1.
+
+This is especially important when [using DMA with the PWM](Using-DMA-with-the-PWM), not only because the writes have to be considered for both channels, but there is also only one DREQ signal from the PWM hardware, and one threshold level.
+
+If all of these limitations can be overcome, channel 2 is controlled by bits 8–15 of the Control register, with the individual bits in the same position as those for channel 1, just shifted left by 8 bits. For the Range and Data registers, separate ones for channel 2 are at different offsets:
+
+```swift
+let pwmRange2Offset = 0x20
+let pwmData2Offset = 0x24
+
+let pwmRange2 = pwmRegisters.advanced(by: pwmRange2Offset).assumingMemoryBound(to: Int.self)
+let pwmData2 = pwmRegisters.advanced(by: pwmData2Offset).assumingMemoryBound(to: Int.self)
+
+pwmRange2.pointee = 16
+pwmData2.pointee = 4
+
+pwmControl.pointee = (1 << 8) | (1 << 15)
+```
+
+Note that bit 14 is unused, since it would correspond to bit 6, the Clear Fifo bit, which already applies to both channels simultaneously.
+
 ## PWM Status
+
+We've already covered the FIFO Empty and Full status bits in the status register above, which are set when the appropriate conditions are true. In addition, there are debugging status bits which are set when the appropriate PWM Channel is transmitting; the Status register has four of these, despite there being only two channels.
+
+```swift
+if pwmStatus & (1 << 9) != 0 {
+    // Channel 1 is transmitting.
+}
+```
+
+The rest are read/clear bits, where we can obtain the current state by reading from them which is either false if the condition has not occurred, and true if it has, and after reading the value remains until cleared. To clear we write one to the appropriate bit.
+
+For example, the Gap Occurred register lets us know if the FIFO ran to Empty for a given channel. If this happens we can take action, but we should also clear the error so we can see if it happens again.
+
+```swift
+if pwmStatus & (1 << 4) != 0 {
+    // Gap Occurred on Channel 1.
+
+    pwmStatus |= (1 << 4)
+}
+```
+
+The data sheet lists the full set of error conditions that can be reported.

@@ -12,3 +12,5 @@ Swift is my favorite programming language of the moment, and it's ideal for work
  * [Clocks](Clocks)
  * [PWM](PWM)
  * [DMA](DMA)
+ * [Using DMA with the PWM](Using-DMA-with-the-PWM)
+ * [Using DMA directly with GPIO](Using-DMA-directly-with-GPIO)
