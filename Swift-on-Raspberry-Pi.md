@@ -1,3 +1,8 @@
+**Note: Swift 3.1 does not compile on Raspbian, even with the components from `stretch` documented here.
+I've switched to using Ubuntu MATE and the precompiled Swift builds for the time being.**
+
+---
+
 The following instructions should get you a working Swift 3.0.2 build on a Raspberry Pi running the March 2017 version of [Raspbian Jessie Lite](https://www.raspberrypi.org/downloads/raspbian/).
 
 I've not used any special scripts or repositories here, all of the following is just following the Swift [README](https://github.com/apple/swift/blob/master/README.md) with local tweaks where necessary.
