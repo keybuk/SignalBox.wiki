@@ -1,3 +1,7 @@
+Note: Swift 3.1 does not compile on Raspbian, even with the components from stretch documented here. I've switched to using Ubuntu MATE and the precompiled Swift builds for the time being.
+
+---
+
 After downloading and writing the [Raspbian Jessie Lite](https://www.raspberrypi.org/downloads/raspbian/) image to an SD card, I make a few tweeks to the setup. These are my notes from the March 2017 version.
 
 ## Configuration
