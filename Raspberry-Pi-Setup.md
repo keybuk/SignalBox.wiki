@@ -1,4 +1,4 @@
-Note: Swift 3.1 does not compile on Raspbian, even with the components from stretch documented here. I've switched to using Ubuntu MATE and the precompiled Swift builds for the time being.
+**Note: Swift 3.1 does not compile on Raspbian, even with the components from `stretch` documented here. I've switched to using Ubuntu MATE and the precompiled Swift builds for the time being.**
 
 ---
 
