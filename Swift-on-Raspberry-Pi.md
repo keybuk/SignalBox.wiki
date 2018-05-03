@@ -34,6 +34,8 @@ git clone -b swift-3.0-branch https://github.com/apple/swift.git
 ./swift/utils/update-checkout --clone --branch swift-3.0-branch
 ```
 
+*3.1: replace `--branch` with `--scheme`*
+
 As of writing this document, `swift-3.0-branch` is at the 3.0.2 release point (`03606ecb`), and doesn't quite compile "out of the box" on Linux ARM. We need to apply a few patches. Fortunately all but one of them are already committed to later versions of swift, and the last one can be applied from its GitHub pull request:
 
 ```
@@ -45,6 +47,10 @@ git -C swift-corelibs-foundation cherry-pick 705aa96
 ```
 curl -L https://github.com/apple/swift-corelibs-foundation/pull/603.patch | git -C swift-corelibs-foundation am
 ```
+
+*3.1: the llvm cherry-pick is still required, and the first two parts of the 603 patch are required*
+
+*3.1: git -C swift cherry-pick 2615a366*
 
 ## Building
 
