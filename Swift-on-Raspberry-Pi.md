@@ -1,60 +1,70 @@
-**Note: Swift 3.1 does not compile on Raspbian, even with the components from `stretch` documented here.
-I've switched to using Ubuntu MATE and the precompiled Swift builds for the time being.**
+Prev: [Raspberry Pi Setup](Raspberry-Pi-Setup)
 
 ---
 
-The following instructions should get you a working Swift 3.0.2 build on a Raspberry Pi running the March 2017 version of [Raspbian Jessie Lite](https://www.raspberrypi.org/downloads/raspbian/).
+Swift isn't natively ported to 32-bit Linux ARM, but there is an active community that attempts to make it work, with varying degrees of success.
 
-I've not used any special scripts or repositories here, all of the following is just following the Swift [README](https://github.com/apple/swift/blob/master/README.md) with local tweaks where necessary.
+I recommend using the sets of patches and build scripts from [uraimo's buildSwiftOnARM](https://github.com/uraimo/buildSwiftOnARM) repository. 
+
+## Updating swig
+
+The version of the `swig` tool that comes with *stretch* is, unluckily, one of a couple of minor versions that are known to not work with Swift.
+
+Fortunately updating from Debian *unstable* is simple, by building from source:
+
+```
+wget http://http.debian.net/debian/pool/main/s/swig/swig_3.0.12-1.dsc \
+     http://http.debian.net/debian/pool/main/s/swig/swig_3.0.12.orig.tar.gz \
+     http://http.debian.net/debian/pool/main/s/swig/swig_3.0.12-1.debian.tar.xz
+dpkg-source -x swig_3.0.12-1.dsc
+
+sudo apt-get install bison debhelper dh-autoreconf default-jdk guile-2.0-dev libchicken-dev libperl-dev libpcre3-dev python-dev ruby ruby-dev tcl-dev tk-dev
+(cd swig-3.0.12 && dpkg-buildpackage -uc -us)
+
+sudo dpkg -i swig_3.0.12-1_armhf.deb swig3.0_3.0.12-1_armhf.deb
+```
 
 ## Installing dependencies
 
-Swift needs an up-to-date toolchain, which we can get from the *testing* distribution we've pinned by passing the `-t testing` option to `apt-get install`.
-
-We also need to update a few library packages along with the toolchain to ensure we end up with consistent versions loaded into executables.
+The Swift build dependencies are documented in the [README](https://github.com/apple/swift/blob/master/README.md) of the main repository, and aside from swig above, are all of suitable versions:
 
 ```
-sudo apt-get install -t testing gcc-6 cmake ninja-build clang libncurses5-dev libcurl3 libcurl3-gnutls libldap-2.4-2 libgnutls-openssl27 librtmp1
+sudo apt-get install cmake ninja-build clang python uuid-dev libicu-dev icu-devtools libbsd-dev libedit-dev libxml2-dev libsqlite3-dev swig libpython-dev libncurses5-dev pkg-config libblocksruntime-dev libcurl4-openssl-dev autoconf libtool systemtap-sdt-dev
 ```
 
-And once they're installed, we can take care of the rest of the dependencies from the ordinary *jessie* distribution:
+## Checkout the build scripts
+
+Since we'll be using the buildSwiftOnARM patches, we'll also use that as the top level of our build tree.
 
 ```
-sudo apt-get install uuid-dev libicu-dev icu-devtools libbsd-dev libedit-dev libxml2-dev libsqlite3-dev swig libpython-dev libblocksruntime-dev libcurl4-openssl-dev autoconf libtool systemtap-sdt-dev libkqueue-dev
+git clone https://github.com/uraimo/buildSwiftOnARM.git
+cd buildSwiftOnARM
 ```
 
 ## Downloading the source
 
-Since we're wanting Swift 3.0.x, we use the `swift-3.0-branch`. There's several repositories so it's worth creating a single parent directory to put them all in. 
+To checkout the Swift 4.1 release, we use the `swift-4.1-RELEASE` tag, we do this from the `buildSwiftOnARM` repository checked out above so that it's scripts work without modification.
 
 ```
-mkdir swift-source
-cd swift-source
-git clone -b swift-3.0-branch https://github.com/apple/swift.git
-./swift/utils/update-checkout --clone --branch swift-3.0-branch
+git clone -b swift-4.1-RELEASE https://github.com/apple/swift.git
+./swift/utils/update-checkout --clone --tag swift-4.1-RELEASE
 ```
 
-*3.1: replace `--branch` with `--scheme`*
+## Patching the source
 
-As of writing this document, `swift-3.0-branch` is at the 3.0.2 release point (`03606ecb`), and doesn't quite compile "out of the box" on Linux ARM. We need to apply a few patches. Fortunately all but one of them are already committed to later versions of swift, and the last one can be applied from its GitHub pull request:
+As mentioned above, Swift isn't quite natively ported to 32-bit Linux ARM, so we need to apply some patches in order to be able to build successfully.
+
+The buildSwiftOnARM repository has a script for doing this, and ensuring the working trees are on the correct revisions:
 
 ```
-git -C llvm cherry-pick 84c33c6c9
-git -C swift cherry-pick 09cbffb3e4
-git -C swift-corelibs-libdispatch cherry-pick b81c4c2
-git -C swift-corelibs-foundation cherry-pick 705aa96
+./checkoutRelease.sh
 ```
-```
-curl -L https://github.com/apple/swift-corelibs-foundation/pull/603.patch | git -C swift-corelibs-foundation am
-```
-
-*3.1: the llvm cherry-pick is still required, and the first two parts of the 603 patch are required*
-
-*3.1: git -C swift cherry-pick 2615a366*
 
 ## Building
 
-Building Swift is now as simple as running the supplied script; the following command seems to be the current best working method for Linux ARM:
+Swift comes with a script that manages building all of the different components and dependencies in the correct order (and in some cases, rebuilding them again).
+
+The following arguments are those currently recommended for the Raspberry Pi:
 
 ```
 ./swift/utils/build-script \
@@ -78,33 +88,23 @@ Building Swift is now as simple as running the supplied script; the following co
         '--swift-install-components=autolink-driver;compiler;clang-builtin-headers;stdlib;swift-remote-mirror;sdk-overlay;dev' \
         --build-swift-static-stdlib \
         --build-swift-static-sdk-overlay \
-        --skip-test-lldb \
         --install-destdir=$(pwd)/install \
-        --installable-package=$(pwd)/swift.tar.gz \
-        --verbose-build
+        --installable-package=$(pwd)/swift-4.1.tar.gz
 ```
 
-This will create a tree under `install/` containing the build output, and a `swift.tar.gz` package file.
-
-## Fixing Dispatch
-
-Unfortunately that's not quite all, at the moment the Dispatch library doesn't get installed correctly, so we need to do a few manual clean-ups and tweaks:
-
-```
-mv install/usr/lib/swift/linux/armv7l/* install/usr/lib/swift/linux/armv7
-rmdir install/usr/lib/swift/linux/armv7l
-tar czf swift.tar.gz -C install usr
-```
+This will create a `build/` sub-directory containing the intermediate build output, a tree under  `install/` containing the results, and a `swift-4.1.tar.gz` package file for installation.
 
 ## Installing
 
 I like to install the Swift binaries underneath `/opt/swift`, with a tree for each version, rather than just unpacking it all into `/usr` each time.
 
+This is especially good practice since once you get a working toolchain, you're going to want to keep that one around; never assume a new version is going to work as well.
+
 ```
 sudo mkdir /opt/swift
-sudo tar xzf swift.tar.gz -C /opt/swift
-sudo mv /opt/swift/usr /opt/swift/swift-3.0.2-03606ecb
-sudo ln -sf /opt/swift/swift-3.0.2-03606ecb/* /opt/swift
+sudo tar xzf swift-4-1.tar.gz -C /opt/swift
+sudo mv /opt/swift/usr /opt/swift/4.1
+sudo ln -sf /opt/swift/4.1/* /opt/swift
 ```
 
 ## Testing
@@ -127,18 +127,11 @@ swift package init --type executable
 ```
 Creating executable package: HelloWorld
 Creating Package.swift
+Creating README.md
 Creating .gitignore
 Creating Sources/
-Creating Sources/main.swift
+Creating Sources/HelloWorld/main.swift
 Creating Tests/
-```
-```
-cat > Sources/main.swift <<EOF
-import Foundation
-import Glibc
-
-print("Hello, world!")
-EOF
 ```
 ```
 swift build
@@ -148,7 +141,7 @@ Compile Swift Module 'HelloWorld' (1 sources)
 Linking ./.build/debug/HelloWorld
 ```
 ```
-.build/debug/HelloWorld
+swift run HelloWorld
 ```
 ```
 Hello, world!
