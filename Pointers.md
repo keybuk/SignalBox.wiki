@@ -1,3 +1,7 @@
+Prev: [Integers](Integers)
+
+---
+
 You'd be forgiven, at first glance, for believing that Swift doesn't have any concept of pointers, what with its value types, reference types, and optionals. But in practice it actually has an entire collection of types for working with them.
 
 Indeed when people first encounter this collection, they can be overwhelmed by the API surface; but a little study reveals just how expressive this allows the language to be, while retaining the readability Swift is known for.
@@ -178,3 +182,7 @@ let b = thing2.pointee
 EOF 
 $ swiftc -import-objc-header mb.h MyCode.swift
 ```
+
+---
+
+Next: [Raspberry Pi Hardware](Raspberry-Pi-Hardware)
