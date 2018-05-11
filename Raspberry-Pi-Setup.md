@@ -1,3 +1,5 @@
+There are a number of different Linux distributions that support the Raspberry Pi; [Debian](http://www.debian.org/), [Ubuntu MATE](https://ubuntu-mate.org), and [Raspbian](http://raspbian.org). The differences between them are relatively minor, and which you use is largely a matter of preference.
+
 I use the [Raspbian Stretch Lite](https://www.raspberrypi.org/downloads/raspbian/) distribution on a [Raspberry Pi 3 B+](https://www.raspberrypi.org/products/raspberry-pi-3-model-b-plus/).
 
 The following notes are current as of the April 2018 version.
