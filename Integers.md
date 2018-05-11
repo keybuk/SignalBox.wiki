@@ -85,7 +85,7 @@ This constructor is available for all type conversions, however it has a literal
 ```swift
 let largerValue: Int64 = Int64.max
 let value = Int(largerValue)
-// 🛑 Fatal error: Not enough bits to represent a signed value
+🛑 Fatal error: Not enough bits to represent a signed value
 ```
 
 So how do we safely perform integer conversions between types of different sizes?
@@ -207,7 +207,7 @@ Another trap to fall into with Swift is that its behavior on mathematical overfl
 ```swift
 let value = Int.max
 value + 1
-// 🛑 Fatal error: Overflow
+🛑 Fatal error: Overflow
 ```
 
 This is actually usually appropriate since overflow almost always ends up with undefined results.
