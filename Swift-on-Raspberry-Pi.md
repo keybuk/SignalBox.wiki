@@ -133,9 +133,9 @@ echo 'PATH=$PATH:/opt/swift/bin' >> ~/.profile
 We can now test it out.
 
 ```sh
-PATH=$PATH:/opt/swift/bin
 swift --version
 ```
+
 > ```console
 Swift version 4.1 (swift-4.1-RELEASE)
 Target: armv7-unknown-linux-gnueabihf
