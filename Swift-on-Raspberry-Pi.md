@@ -135,8 +135,7 @@ We can now test it out.
 ```sh
 swift --version
 ```
-
-> ```console
+```console
 Swift version 4.1 (swift-4.1-RELEASE)
 Target: armv7-unknown-linux-gnueabihf
 ```
@@ -146,7 +145,7 @@ mkdir HelloWorld
 cd HelloWorld
 swift package init --type executable
 ```
-> ```console
+```console
 Creating executable package: HelloWorld
 Creating Package.swift
 Creating README.md
@@ -159,7 +158,7 @@ Creating Tests/
 ```sh
 swift build
 ```
-> ```console
+```console
 Compile Swift Module 'HelloWorld' (1 sources)
 Linking ./.build/debug/HelloWorld
 ```
@@ -167,7 +166,7 @@ Linking ./.build/debug/HelloWorld
 ```sh
 swift run HelloWorld
 ```
-> ```console
+```console
 Hello, world!
 ```
 
