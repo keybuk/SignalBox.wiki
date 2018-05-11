@@ -174,4 +174,4 @@ At the current time, neither the REPL or the Swift Package Manager work, however
 
 ---
 
-Next: [Integer Types](Integer-Types)
+Next: [Integers](Integers)
