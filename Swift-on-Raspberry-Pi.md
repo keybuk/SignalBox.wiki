@@ -53,23 +53,27 @@ cd swift-source
 
 The `master` or `HEAD` of the repositories is the latest development version, intended for release alongside the next version of Xcode. We rarely want something that bleeding edge, and thanks to the community nature of the 32-bit ARM support, it rarely works anyway.
 
-To checkout the Swift 4.1 release, we use the `swift-4.1-RELEASE` tag:
+To checkout the Swift 4.1.1 release, we use the `swift-4.1.1-RELEASE` tag:
 
 ```sh
 git clone -b swift-4.1-RELEASE https://github.com/apple/swift.git
 ./swift/utils/update-checkout --clone --tag swift-4.1-RELEASE
 ```
 
-Swift 4.1 needs a few patches in order to build, which we can obtain from the buildSwiftOnARM project. We'll checkout that alongside our sources as well:
+Swift 4.1.1 needs a few patches in order to build, which we can obtain from the buildSwiftOnARM project. We'll checkout that alongside our sources as well:
 
 ```sh
 git clone https://github.com/uraimo/buildSwiftOnARM.git
 ```
 
-It comes with its own script that checks that the individual repositories are in a clean state, and on the correct branch or tag, before applying the patches to make it work:
+We'll then apply those to the appropriate repositories:
 
 ```sh
-./buildSwiftOnARM/checkoutRelease.sh
+for PATCH in buildSwiftOnARM/*.diffs/*.diff; do \
+  ( cd $(echo "$PATCH" \
+    | sed -e "s,[^/]*/,,;s,.diffs/.*,,") \
+  && patch -p1 <  ../"$PATCH"  ); \
+done
 ```
 
 ## Building
@@ -101,11 +105,11 @@ The following arguments are those currently recommended for the Raspberry Pi:
         --build-swift-static-stdlib \
         --build-swift-static-sdk-overlay \
         --install-destdir=$(pwd)/install \
-        --installable-package=$(pwd)/swift-4.1.tar.gz \
+        --installable-package=$(pwd)/swift-4.1.1.tar.gz \
         --verbose-build
 ```
 
-This will create a `build/` sub-directory containing the intermediate build output, a tree under  `install/` containing the staged for installation, and a `swift-4.1.tar.gz` package file of that tree.
+This will create a `build/` sub-directory containing the intermediate build output, a tree under  `install/` containing the staged for installation, and a `swift-4.1.1.tar.gz` package file of that tree.
 
 ## Installing
 
@@ -117,9 +121,9 @@ Symlinks manage the current version:
 
 ```sh
 sudo mkdir -p /opt/swift
-sudo tar xzf swift-4-1.tar.gz -C /opt/swift
-sudo mv /opt/swift/usr /opt/swift/4.1
-sudo ln -sf /opt/swift/4.1/* /opt/swift
+sudo tar xzf swift-4.1.1.tar.gz -C /opt/swift
+sudo mv /opt/swift/usr /opt/swift/4.1.1
+sudo ln -sf /opt/swift/4.1.1/* /opt/swift
 ```
 
 Add `/opt/swift/bin` to your `PATH` for convenience:
@@ -136,7 +140,7 @@ We can now test it out.
 swift --version
 ```
 ```console
-Swift version 4.1 (swift-4.1-RELEASE)
+Swift version 4.1.1 (swift-4.1.1-RELEASE)
 Target: armv7-unknown-linux-gnueabihf
 ```
 
@@ -169,8 +173,6 @@ swift run HelloWorld
 ```console
 Hello, world!
 ```
-
-At the current time, neither the REPL or the Swift Package Manager work, however the compiler itself and `lldb` do.
 
 ---
 
