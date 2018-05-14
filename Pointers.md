@@ -2,9 +2,48 @@ Prev: [Integers](Integers)
 
 ---
 
-You'd be forgiven, at first glance, for believing that Swift doesn't have any concept of pointers, what with its value types, reference types, and optionals. But in practice it actually has an entire collection of types for working with them.
+Given Swift's stance on safety, and it's focus on value types, reference types, and options to reflect the concept of null, you would be forgiven for believing that it has no concept of pointers.
 
-Indeed when people first encounter this collection, they can be overwhelmed by the API surface; but a little study reveals just how expressive this allows the language to be, while retaining the readability Swift is known for.
+But it actually has an entire family of types for working with them. Indeed, when developers first encounter then, they can be overwhelmed by the size and apparent complexity of the API surface.
+
+A little study reveals just how expressive this API allows the language to be, while still retaining the readibility and safety that Swift is known for.
+
+## UnsafePointer<T>
+
+The basic Swift pointer type for any type `T` is named `UnsafePointer<T>`, the name simultaneously reminding us that we're dealing with a pointer, and that all such dealings are inherently likely to be unsafe.
+
+The value of the pointer itself is an address in memory, to access the value at that addres, we use the `.pointee` member.
+
+To work with a pointer to a value, instead of the value itself, we can take advantage of the implicit bridging between an `inout` value, and a pointer:
+
+```swift
+func example(ptr: UnsafePointer<Int>) {
+	print(ptr.pointee) // 42
+}
+
+var value: Int = 42
+example(ptr: &value)
+```
+
+Unlike in C-based languages, the `&` operator here does not mean *address of*, but creates an *inout* copy of `value`.
+
+Swift provides a convenient `withUnsafePointer(to:)` method in the standard library that provides this behavior:
+
+```swift
+var value: Int = 42
+
+withUnsafePointer(to: &value) { ptr in
+    print(ptr.pointee) // 42
+}
+```
+
+Note that in both situations, since we're using an inout copy, the address should not be stored beyond the call of the function, or closure.
+
+Also note that we have to declare the variable as `var` not `let`, because we are taking an inout copy.
+
+
+
+
 
 ## From pointers to types
 
