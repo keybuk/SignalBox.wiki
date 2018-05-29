@@ -57,11 +57,32 @@ Of course, another confusion is that while they don't have a type, they do have 
 let x = 42 // Int
 ```
 
+In general, this works because Swift can infer the correct type for the literal by what is being expected in that location. But it does cause gotchas in a few places when Swift has to fall back on inferring the tpe as `Int`.
+
+The most common example is when a literal is required that would exceed the capacity of the `Int` type:
+
+```swift
+let x = 0x7fffffff
+🛑 integer literal '4294967295' overflows when stored into 'Int'
+```
+
+The correct fix depends on the exact situation; where a variable is being initialized directly, usually the right fix is to simply provide the type of the variable:
+
+```swift
+let x: UInt = 0x7fffffff
+```
+
+But other circumstances occur when you're providing the literal to a function that has multiple overloads, Swift will default to inferring `Int`, even when there are larger capacity options available. In those situations we should *coerce* the value of the literal:
+
+```swift
+0x7fffffff as UInt
+```
+
 ## Conversions
 
 Since implicit conversions between integer types are not allowed, when we do need to convert integers from one type to another, we need to use explicit conversions.
 
-The type-casting operator in Swift is `as`, but it only works on types within a hierarchy. The various integer types, while confirming to the same set of protocols, are not otherwise related to each other. Thus this operator cannot be used.
+The type-casting operator in Swift is `as`, but it only works on types within a hierarchy. The various integer types, while confirming to the same set of protocols, are not otherwise related to each other. Thus this operator cannot be used on variables; it's only available to coerce literals to a particular type.
 
 Instead the correct way is by using the various constructors available on the integer types. Opening the library reference may surprise you by just many variations there are.
 
