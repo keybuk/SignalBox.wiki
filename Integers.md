@@ -2,11 +2,11 @@ Prev: [Swift on Raspberry Pi](Swift-on-Raspberry-Pi)
 
 ---
 
-Swift's high-level dynamic-language-like syntax, combined with its type-inferencing, often leads to confusion for new developers when it's static-typed native code compilation underpinings shine through.
+Swift's high-level dynamic-language-like syntax, combined with its type-inferencing, often leads to confusion for new developers when its static-typed native code compilation underpinnings shine through.
 
 One such situation of particular interest to programming the Raspberry Pi hardware is Swift's treatment of integer types.
 
-Swift has a large family of different integer types, covering a range of sizes, and both signed and unsigned variants:
+Swift has a large family of different integers covering a range of sizes in both signed and unsigned variants:
 
  * `Int`
  * `Int8`
@@ -23,7 +23,7 @@ However, unlike other languages, Swift's strict type handling treats each intege
 
 ## Literals
 
-Part of the confusion stems from a key difference between integer literals in Swift, and in other languages.
+Part of the confusion stems from a key difference between integer literals in Swift and other languages.
 
 As we'd expect, we can initialize an integer from a literal:
 
@@ -47,17 +47,15 @@ let y: UInt = x
 
 If we're used to C-based languages, we would find it surprising that initializing from the literal worked, while the variable did not. In C the literal `42` has a type of `int`, so it's not obviously different from initializing from a variable of that same type.
 
-In Swift, literals do not have a type.
+In Swift, literals do not implicitly have a type. Instead the type is dictated by the context. When initializing a `UInt`, the literal is inferred to be of that type, and no type conversion is performed.
 
-In all of the above circumstances, the type was inferred by the context, so when initializing a `UInt` with `42`, for that statement, the literal `42` had the type `UInt`.
-
-Of course, another confusion is that while they don't have a type, they do have an *inferred type* when no other information is given. And that inferred type is `Int`:
+But when Swift cannot determine the literal's type from context, it will have an *inferred type* of `Int`, which is why this works:
 
 ```swift
 let x = 42 // Int
 ```
 
-In general, this works because Swift can infer the correct type for the literal by what is being expected in that location. But it does cause gotchas in a few places when Swift has to fall back on inferring the tpe as `Int`.
+In many situations this doesn't cause any problems since Swift can infer the correct type for the literal based on the type it's being assigned to, or the type of the function or closure parameter, etc. But it does cause gotchas in a few places when Swift has to fall back on inferring the type as `Int`.
 
 The most common example is when a literal is required that would exceed the capacity of the `Int` type:
 
@@ -72,7 +70,9 @@ The correct fix depends on the exact situation; where a variable is being initia
 let x: UInt = 0x7fffffff
 ```
 
-But other circumstances occur when you're providing the literal to a function that has multiple overloads, Swift will default to inferring `Int`, even when there are larger capacity options available. In those situations we should *coerce* the value of the literal:
+But other circumstances occur when you're providing the literal to a function that has multiple overloads, or a generic. Swift will default to inferring `Int` if that is a permitted option, even when there are larger capacity options available.
+
+In those situations we can *coerce* the value of the literal:
 
 ```swift
 0x7fffffff as UInt
@@ -82,7 +82,7 @@ But other circumstances occur when you're providing the literal to a function th
 
 Since implicit conversions between integer types are not allowed, when we do need to convert integers from one type to another, we need to use explicit conversions.
 
-The type-casting operator in Swift is `as`, but it only works on types within a hierarchy. The various integer types, while confirming to the same set of protocols, are not otherwise related to each other. Thus this operator cannot be used on variables; it's only available to coerce literals to a particular type.
+The type-casting operator in Swift is `as`, but it only works on types within a hierarchy, for types that can be bridged between other languages, and for literal coercion. The various integer types, while confirming to the same set of protocols, are not otherwise related to each other, so we cannot use this operator to convert them.
 
 Instead the correct way is by using the various constructors available on the integer types. Opening the library reference may surprise you by just many variations there are.
 
@@ -92,7 +92,7 @@ Remember that even the signed and unsigned types of the same size are considered
 
 ### Direct conversion
 
-Firstly lets consider the conversion from an `Int32` to an `Int`. This is the easiest example because we know that, at least for our platform. the two types are directly equivalent.
+Firstly lets consider the conversion from an `Int32` to an `Int`. This is the easiest example because we know that `Int` will be either 32-bits or 64-bits, so the conversion is guaranteed to have at least same number of bits available.
 
 We can use the simplest constructor:
 
@@ -105,7 +105,7 @@ This constructor is available for all type conversions, however it has a literal
 
 ```swift
 let largerValue: Int64 = Int64.max
-let value = Int(largerValue)
+let value = Int32(largerValue)
 🛑 Fatal error: Not enough bits to represent a signed value
 ```
 
@@ -135,8 +135,10 @@ Clamping conversions always succeed; when the value fits into the new integer ty
 
 ```swift
 let largerValue: Int64 = Int64.max
-let value = Int(clamping: largerValue) // == Int.max
+let value = Int32(clamping: largerValue) // == Int32.max
 ```
+
+A clamping conversion always preserves the sign of the input.
 
 ### Truncating conversion
 
@@ -147,9 +149,11 @@ As with a clamping conversion, a truncating conversion always succeeds, but with
 When the value does not fit into the new integer type, only the least significant bits are retained:
 
 ```swift
-let largerValue: Int16 = 0b1010111_11110101
+let largerValue: Int16 = 0b01010111_11110101
 let value = Int8(truncatingIfNeeded: largerValue) // == 0b11110101
 ```
+
+Note that in this case the least significant eight bits had a bit pattern that changed the sign of the number from a positive one to a negative one.
 
 When the value does fit, the new value is sign-extended if necessary to fill the new type:
 
@@ -157,7 +161,7 @@ When the value does fit, the new value is sign-extended if necessary to fill the
 let expandValue = Int16(truncatingIfNeeded: value) // == 0b11111111_11110101
 ```
 
-This allows truncating conversions to be used to convert between signed and unsigned types, or the same or different sizes, and still retain the intended signedness of the result.
+Thus truncating conversions preserve the sign and thus mathematical value when moving to a larger type, but do not the sign when moving to a smaller type.
 
 ### Bit pattern conversion
 
@@ -168,7 +172,8 @@ Unlike the others, it is not defined in the `BinaryInteger` protocol, but is def
 It is the conversion between a signed and unsigned type of the same width, while retaining exactly the same bit pattern:
 
 ```swift
-let signedValue = Int(bitPattern: unsignedValue)
+let unsignedValue: UInt16 = 0b11110000_10101100 
+let signedValue = Int16(bitPattern: unsignedValue)
 ```
 
 This conversion can also be used as a way to initialize an integer from a literal bit pattern that would otherwise not fit due to the sign bit:
@@ -177,7 +182,23 @@ This conversion can also be used as a way to initialize an integer from a litera
 let largeConstant = Int(bitPattern: 0xffffffff)
 ``` 
 
-In practice this has the same effect as a truncating conversion, since the type has the same size, however better documents the intent and makes the code cross-platform proof.
+In practice this has the same effect as a truncating conversion, since the type has the same size, however better documents the intent of the conversion.
+
+## Size of the `Int` and `UInt` types
+
+Swift's rules for the size of these types is relatively simple, and another source of surprise for C programmers.
+
+On 32-bit platforms (such as x86, and ARM) the size of `Int` and `UInt` is 32-bits.
+
+On 64-bit platforms (such as x86-64/AMD64 and ARM64) the size of `Int` and `UInt` is 64-bits.
+
+This differs from the rules of C, where `int` often remains 32-bits on the modern 64-bit platforms. The Swift `Int` type in fact has the size of the C `long` type.
+
+Swift also considers the `Int` and `Int32` or `Int64` types to be distinct, even when they have the same width. So conversions need to be performed between them, even on platforms where they are the same width.
+
+While this seems like a needless chore, in fact it improves portability. For example, if you regularly code and test on a Mac, while deploying to a Raspberry Pi running a 32-bit version of Linux, this is something you will have to care about since the Mac has a 64-bit `Int` while the Raspberry Pi would have a 32-bit `Int`.
+
+Additionally while you might use a 32-bit version of Linux, the newer Raspberry Pi boards are capable of operating in 64-bit mode, and there are 64-bit Debian images available; so your code might be compiled by users intending to run in the 64-bit environment where `Int` will have a different size.
 
 ## Endianness
 
@@ -191,7 +212,7 @@ When a nunber is stored *little-endian*, the least significant byte goes first. 
 
 There are all sorts of practical reasons for both orderings, and the most common for computer architectures is actually little-endian, while so-called "network byte order" is big-endian.
 
-For the most part this is not anything you need to worry about since Swift handles the endianness of integers for you, and its truncating conversion constructors are not endian-specific in behavior.
+For the most part this is not anything you need to worry about since Swift handles the endianness of integers for you, and its truncating conversion constructors are not endian-specific in behavior; the same byte is the least significant, whether it comes at the higher or lower memory address.
 
 The only time we have to care is when the local rules of the land are broken, for example when transmitting data over a network.
 
@@ -208,6 +229,8 @@ Likewise we can take a value in our local endianness, and convert it into big-en
 ```swift
 let networkValue = value.bigEndian
 ```
+
+Since most network traffic is transmitted in big-endian order (also known as network byte order), these are common conversion.
 
 ## Comparisons
 
@@ -247,6 +270,8 @@ value >> -2
 ```
 
 The left shift operator always fills with zeros, so an overshift gives a result of zero. The right shift operator fils with the sign bit, so an overshift either gives a result of zero or -1 depending on whether the input was a positive or negative number.
+
+When right shifting unsigned types, the sign bit is considered to be zero.
 
 Alternative *masking shift* operators `&<<` and `&>>` are also provided. These first bitmask the shift value into the appropriate range for the bit width, and then perform the shift as normal.
 
