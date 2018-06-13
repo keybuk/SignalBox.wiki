@@ -2,13 +2,13 @@ Prev: [Integers](Integers)
 
 ---
 
-Given Swift's stance on safety, and it's focus on value types, reference types, and options to reflect the concept of null, you would be forgiven for believing that it has no concept of pointers.
+Given Swift's stance on safety, and it's focus on value types, reference types, and optionals to reflect the concept of null, you would be forgiven for believing that it has no concept of pointers.
 
 But it actually has an entire family of types for working with them. Indeed, when developers first encounter then, they can be overwhelmed by the size and apparent complexity of the API surface.
 
-A little study reveals just how expressive this API allows the language to be, while still retaining the readibility and safety that Swift is known for.
+A little study reveals just how expressive this API allows the language to be, while still retaining the readability and safety that Swift is known for.
 
-## Pointer Types
+## Basic Pointer Types
 
 ### UnsafePointer<T>
 
@@ -27,11 +27,9 @@ var value: Int = 42
 example(ptr: &value)
 ```
 
-Unlike in C-based languages, the `&` operator here does not mean *address of*, but creates an *inout* copy of `value`; the function receives that copy, rather than the original, and on return the value in the copy is written back to the original.
+Unlike in C-based languages, the `&` operator here does not mean *address of*, but creates an *inout* copy of `value`. The function receives that copy, rather than the original.
 
-This means that when the `inout` is implicitly bridged to a pointer, that pointer does not actually necessarily have the same address as the original value. Modifications will be still copied through, though.
-
-This means that the address of the pointer should not be stored outside of the call stack of the function or closure.
+This means that when the `inout` is implicitly bridged to a pointer, that pointer does not actually necessarily have the same address as the original value.  Thus the address of the pointer should not be stored outside of the call stack of the function or closure.
 
 Swift provides a convenient `withUnsafePointer(to:)` function in the standard library that's almost always contextually better than implementing functions such as the above:
 
@@ -62,9 +60,9 @@ Note that in all of these examples, even though the pointer isn't mutable, becau
 
 If we want to modify the data pointed to by a pointer, we need to use the *mutable* variant of the type. The mutable pointer type for any type `T` is named `UnsafeMutablePointer<T>`, again telling us everything we need to know about it.
 
-As with the non-mutable version, we can pass `inout` copies of variables of type `T`, or arrays of `T`, to functions that accept `UnsafeMutablePointer<T>`.
+As with the non-mutable version, we can pass `inout` copies of variables of type `T`, or arrays of `T`, to functions that accept `UnsafeMutablePointer<T>`. The copy is still a copy with the possibility of a different address, and the pointer is still not valid outside of the closure or function call.
 
-And we can access the value the pointer points to through the `.pointee` member, except this time, we can modify it.
+And we can access the value the pointer points to through the `.pointee` member, except this time, we can modify it. When we modify the `inout` copy, at first the copy is modified, and then at the end of the call the new value is copied back to the original, modifying that.
 
 Swift also provides a `withUnsafeMutablePointer(to:)` function in the standard library:
 
@@ -81,6 +79,10 @@ print(value) // 43
 ### Type equivalency
 
 Pointers of type `UnsafeMutablePointer<T>` can be passed to any function that accepts an `UnsafePointer<T>`.
+
+### UnsafeRawPointer and UnsafeMutableRawPointer
+
+
 
 
 
