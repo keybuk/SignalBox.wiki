@@ -8,11 +8,13 @@ But it actually has an entire family of types for working with them. Indeed, whe
 
 A little study reveals just how expressive this API allows the language to be, while still retaining the readibility and safety that Swift is known for.
 
-## UnsafePointer<T>
+## Pointer Types
+
+### UnsafePointer<T>
 
 The basic Swift pointer type for any type `T` is named `UnsafePointer<T>`, the name simultaneously reminding us that we're dealing with a pointer, and that all such dealings are inherently likely to be unsafe.
 
-The value of the pointer itself is an address in memory, to access the value at that addres, we use the `.pointee` member.
+The value of the pointer itself is an address in memory, to access the value at that address, we use the `.pointee` member.
 
 To work with a pointer to a value, instead of the value itself, we can take advantage of the implicit bridging between an `inout` value, and a pointer:
 
@@ -25,9 +27,13 @@ var value: Int = 42
 example(ptr: &value)
 ```
 
-Unlike in C-based languages, the `&` operator here does not mean *address of*, but creates an *inout* copy of `value`.
+Unlike in C-based languages, the `&` operator here does not mean *address of*, but creates an *inout* copy of `value`; the function receives that copy, rather than the original, and on return the value in the copy is written back to the original.
 
-Swift provides a convenient `withUnsafePointer(to:)` method in the standard library that provides this behavior:
+This means that when the `inout` is implicitly bridged to a pointer, that pointer does not actually necessarily have the same address as the original value. Modifications will be still copied through, though.
+
+This means that the address of the pointer should not be stored outside of the call stack of the function or closure.
+
+Swift provides a convenient `withUnsafePointer(to:)` function in the standard library that's almost always contextually better than implementing functions such as the above:
 
 ```swift
 var value: Int = 42
@@ -37,11 +43,44 @@ withUnsafePointer(to: &value) { ptr in
 }
 ```
 
-Note that in both situations, since we're using an inout copy, the address should not be stored beyond the call of the function, or closure.
+Another convenient bridge provided by Swift is that arrays of type `T` can be implicitly bridged into functions that accept values of `UnsafePointer<T>`:
 
-Also note that we have to declare the variable as `var` not `let`, because we are taking an inout copy.
+```swift
+func example(ptr: UnsafePointer<Int>) {
+	print(ptr.pointee) // 4
+}
 
+var values: [Int] = [4, 8, 15, 16, 23, 42]
+example(ptr: &values)
+```
 
+The pointer points to the first member of the array, and can be advanced or subscripted to obtain the rest.
+
+Note that in all of these examples, even though the pointer isn't mutable, because we are making an `inout` copy, we have to declare the input variable as `var` and not `let`.
+
+### UnsafeMutablePointer<T>
+
+If we want to modify the data pointed to by a pointer, we need to use the *mutable* variant of the type. The mutable pointer type for any type `T` is named `UnsafeMutablePointer<T>`, again telling us everything we need to know about it.
+
+As with the non-mutable version, we can pass `inout` copies of variables of type `T`, or arrays of `T`, to functions that accept `UnsafeMutablePointer<T>`.
+
+And we can access the value the pointer points to through the `.pointee` member, except this time, we can modify it.
+
+Swift also provides a `withUnsafeMutablePointer(to:)` function in the standard library:
+
+```swift
+var value: Int = 42
+
+withUnsafeMutablePointer(to: &value) { ptr in
+    ptr.pointee = 43
+}
+
+print(value) // 43
+```
+
+### Type equivalency
+
+Pointers of type `UnsafeMutablePointer<T>` can be passed to any function that accepts an `UnsafePointer<T>`.
 
 
 
@@ -51,7 +90,7 @@ Also note that we have to declare the variable as `var` not `let`, because we ar
 
 Our first encounter [when dealing with hardware](Accessing-IO-Peripherals-from-Swift) will be with the `UnsafeMutableRawPointer` type; *mutable* means that we can change the values pointed to, while *raw* means that Swift doesn't know the type of the values pointed at.
 
-The difference between the two types is that the non-mutable variation is missing the methods to change the values.
+The difference between the two types is that the non-mutable variation is missing the functions to change the values.
 
 One of the most basic things we can do with a pointer is *advance* it. This returns a new pointer that is further ahead in memory by an amount of *strides* given. For a raw pointer, the stride is always in single bytes, so this is a great way to advance from the base of a register mapping to a specific register offset given in the datasheet.
 
@@ -101,12 +140,6 @@ gpioPinOutputSet[1] = 0b00001000
 
 Note that they are not iterable since the memory bounds are not known, and we must take care to never exceed the bounds.
 
-### Pointer equivalency
-
-Any method that accepts an `UnsafePointer<T>` can be passed either a mutable or immutable pointer of the same type.
-
-Any method that accepts an `UnsafePointer<T>` can be passed an array value of type `[T]`, and will receive a pointer to the start of the array.
-
 ## From types to pointers
 
 We don't want to deal with pointers unless we have to, so for most purposes, our programs will use Swift's ordinary value and reference types. We'll convert them once we're ready to interface with hardware.
@@ -121,7 +154,7 @@ But sometimes we need a pointer to the actual Swift value.
 
 ### withUnsafePointer() and withUnsafeMutablePointer()
 
-In Swift there is an equivalency between a pointer, and an `inout` function parameter, and the standard library provides a couple of global methods to take advantage of this.
+In Swift there is an equivalency between a pointer, and an `inout` function parameter, and the standard library provides a couple of global functions to take advantage of this.
 
 We can obtain a typed pointer, either mutable or not, to the underlying value type:
 
@@ -171,7 +204,7 @@ You'll recall in the example code for reading the device-tree ranges file that w
 
 A little bit of mental squinting will realise that if we'd just used `withUnsafeBytes(of:)` we would have been given the bytes of the structure itself, rather than the contents of the file that it wraps. Since `Data` knows we will likely want the raw bytes, it provides that to us through its members.
 
-And since it knows the data might be typed, and provides byte-at-a-time access through its own direct methods and properties, it doesn't just limit us to a byte at a time this way, thus we can obtain a pointer of whatever type we like.
+And since it knows the data might be typed, and provides byte-at-a-time access through its own direct functions and properties, it doesn't just limit us to a byte at a time this way, thus we can obtain a pointer of whatever type we like.
 
 ## Memory barriers
 
